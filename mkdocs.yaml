@@ -52,6 +52,7 @@ nav:
   - Configuration: configuration.md
   - Getting started: getting-started.md
   - Security: security.md
+  - Runner registration optimisation: runner-registration-optimization.md
   - Modules:
     - Runners (main): modules/runners.md
     - Submodules (public):
