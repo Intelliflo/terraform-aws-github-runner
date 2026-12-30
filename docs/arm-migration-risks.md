@@ -164,11 +164,10 @@ As of 30 Dec 2026.
 
 - [ ] Rebuild the ARM image from the fixed `terraform-shared-services` component and replace running ARM runners. Without it, `docker login` to ECR fails on ARM.
 - [ ] Re-run `verify-instances.yml`: the `gha_terraform`, `gha_pester` and `gha_unit_tests` jobs have not passed yet.
-- [ ] Commit and push the relabelled jobs in `github-actions`.
+- [ ] Push the latest commits (`github-actions`, `Microservice.Test`, `terraform-shared-services`, `terraform-aws-github-runner`).
 - [ ] Trial run in `sbx`: point an `sbx/*` branch of a test repo at `@sbx/arm64-safe-jobs`. The actions have run on ARM, but the whole workflows have not.
 - [ ] Set up ARM in `shs`: the ARM pools in its `github-runners` config, plus the upgraded runner module and ARM image if not there yet.
-- [ ] Open and merge the PRs (none found for the current branches): `terraform-shared-services`, then `intelliflo-cloud-platform`, then `github-actions` last.
-- [ ] Commit the docs in `terraform-aws-github-runner`.
+- [ ] Open and merge the PRs (none found for the current branches): `terraform-shared-services`, then `intelliflo-cloud-platform`, then `github-actions` last.
 
 ### Worth fixing
 
