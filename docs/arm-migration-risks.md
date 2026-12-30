@@ -1,6 +1,6 @@
 # Moving all GitHub Actions jobs to ARM64 runners: exceptions and risks
 
-Static review of `Intelliflo/github-actions` (`master`), checked against test runs on the sbx ARM runners. Current as of 30 Dec 2026, [run 52802199998](https://github.com/Intelliflo/Microservice.Test/actions/runs/52802199998) (section 9).
+Static review of `Intelliflo/github-actions` (`master`), checked against test runs on the sbx ARM runners. Current as of 30 Dec 2026, [run 52819983072](https://github.com/Intelliflo/Microservice.Test/actions/runs/52819983072) (section 9).
 
 ## Verdict
 
@@ -40,7 +40,7 @@ B4: the existing Dockerfile builds natively on arm64. `github-actions_create-api
 |---|---|---|
 | C1 | **Runner labels** | ARM pools have the default labels (`self-hosted`, `linux`, `arm64`) plus `arm64-<size>`, the instance type and the environment. They must **not** have `small`, `medium` or `large`, or GitHub gives them x64 jobs. Jobs must ask for `arm64` or `arm64-<size>`; `arm64` alone starts the small pool but any free ARM runner can take it. See `arm-runner-label-selection.md`. |
 | C2 | Label sources | Hardcoded `runs-on` in workflows, defaults in `read-workflow-settings/code.ps1`, the settings schema, and overrides in consuming repos (not reviewed). |
-| C3 | `actions/setup-python` (5 active uses) | There are no builds for Amazon Linux 2023, so the ARM image moved to **Ubuntu 24.04 Minimal**. `setup-python` downloads any version listed for `24.04` arm64 in the [versions manifest](https://raw.githubusercontent.com/actions/python-versions/main/versions-manifest.json) into `/opt/hostedtoolcache`. Minimal images carry fewer tools than the x64 runners, so a job may need to install extra ones. |
+| C3 | `actions/setup-python` (5 active uses) | There are no builds for Amazon Linux 2023, so the ARM image moved to **Ubuntu 24.04 Minimal**. `setup-python` downloads any version listed for `24.04` arm64 in the [versions manifest](https://raw.githubusercontent.com/actions/python-versions/main/versions-manifest.json) into `/opt/hostedtoolcache` (see below). Minimal images carry fewer tools than the x64 runners, so a job may need to install extra ones. |
 | C4 | `linux-x64` runtime identifiers | `_shared-ef-migrations.yml:35`, `actions/lambda/create-zip-files/code.ps1:16`. Publishing cross-compiles, but running the output on an ARM runner (EF bundle) fails. |
 | C5 | E2E Playwright base image | `actions/test/e2e-tests/base-image/Dockerfile` downloads amd64 PowerShell, sops and consul-template. arm64 downloads and an arm64 upstream Playwright image exist. |
 | C6 | Self-built CI images | Base-image workflows build only for the host architecture. Publish multi-arch before any consumer moves, or an ARM build will replace the amd64 tag. |
@@ -48,6 +48,13 @@ B4: the existing Dockerfile builds natively on arm64. `github-actions_create-api
 | C8 | Consumer repos | Native NuGet/npm packages, Dockerfiles, Testcontainers images and downloaded tools may be x64 only (not reviewed). |
 
 ARM runners default to Python 3.15 and .NET SDK 11; the `shs` x64 runners have Python 3.13 and SDK 10. Pin versions before moving jobs.
+
+### Tool cache (`/opt/hostedtoolcache`)
+
+- The prebuilt Python releases are compiled for this path. The ARM image creates the directory, gives it to the runner user (`install-1-packages-noble.yaml`) and sets `AGENT_TOOLSDIRECTORY` to it (`install-2-runner-noble.yaml`). The x64 Ubuntu image does not set the variable, so its cache stays in the runner's default, `_work/_tool`.
+- The image leaves it **empty**. The first job on each new runner downloads the version it asks for, so it needs access to GitHub and adds that time to the job. `setup-node` uses the same cache.
+- ARM runners are not ephemeral, so the cache lasts until the instance is replaced. Anything installed into a cached interpreter, such as the `pip install --upgrade pip` the Python workflows run, is seen by later jobs, including jobs from other repositories. Use a virtual environment or `pip install -t` for dependencies.
+- To avoid the download, add the pinned version (3.12.3) to the image. This has not been tried.
 
 ## 4. Capacity
 
@@ -100,7 +107,7 @@ Some jobs remain on x64 (section 11), so a pipeline uses both pools.
 
 ### Re-evaluation
 
-Static checks only: the branch has no recorded workflow run in `github-actions`.
+These are static checks: the branch has no recorded workflow run in `github-actions`. Section 9 has the tests run from `Microservice.Test`.
 
 - All 102 jobs in the first batch are still safe to run on ARM. Outside core PowerShell and the repo's own code they call `aws`, `git`, `chmod`, `mkdir` and `Invoke-PackageChecks`.
 - `Invoke-PackageChecks` (3 jobs) comes from `intelliflo-devexp`, installed at run time. With the `prerelease` check it runs `dotnet restore` and `dotnet list`, not `nuget.exe`.
@@ -108,7 +115,7 @@ Static checks only: the branch has no recorded workflow run in `github-actions`.
 - ARM runners get the same IAM policies as x64, and `arm64-small` matches `small` on memory and maximum count.
 - `linux-arm64.yaml.tpl` does not set `runner_log_files`, unlike the x64 template. Check that the ARM system log reaches CloudWatch.
 
-Moved afterwards, taking the total to 114 jobs (same checks pass, not run on ARM): `calculate-semver` in the service and init build stages, `promote-resources`, `post-merge-tasks`, `run-ui-tests`, `check-sql-big-tables`, `send-package-comments`, `check-change-type-modified` and `check-file-changes`. `validate-terraform` stays on x64 until its test passes (section 11). A third batch of 29 followed a test run (section 9), taking the total to 143.
+Moved afterwards, taking the total to 114 jobs (same checks pass, not run on ARM): `calculate-semver` in the service and init build stages, `promote-resources`, `post-merge-tasks`, `run-ui-tests`, `check-sql-big-tables`, `send-package-comments`, `check-change-type-modified` and `check-file-changes`. `validate-terraform` stays on x64 (section 11, table B). A third batch of 29 followed a test run (section 9), taking the total to 143.
 
 ## 9. Test results
 
@@ -148,6 +155,8 @@ Both image faults are fixed in the noble component of `terraform-shared-services
 | setup-workflow, dependency checks, lambda zip, Terraform | Passed |
 | Unit tests in Docker, `github-actions` Pester tests | **Failed** as above: the runners still use the old image |
 
+[Run 52819983072](https://github.com/Intelliflo/Microservice.Test/actions/runs/52819983072) had the same result: 28 jobs passed and the same two ARM jobs failed. Its ARM runners still used AMI `ami-04c9f8442d9575099` with Pester 6.3.0, so the image fixes are **still untested**. The x64 control passes the Pester suite; only a rebuilt image will show whether Pester 6 explains all 58 ARM failures.
+
 ## 10. arm64 images in ECR
 
 In `597747411843`. Each has the tags `latest-arm64` and `<version>-arm64`. The `latest` tags are amd64.
@@ -172,7 +181,7 @@ As of 30 Dec 2026.
 
 ### Before merging, in order
 
-- [ ] Rebuild the ARM image from the fixed `terraform-shared-services` component and replace running ARM runners. Without it, `docker login` to ECR fails on ARM.
+- [ ] Rebuild the ARM image from the fixed `terraform-shared-services` component and replace running ARM runners. Without it, `docker login` to ECR fails on ARM. Job logs must then show an AMI other than `ami-04c9f8442d9575099`.
 - [ ] Re-run `verify-instances.yml`: the `gha_pester` and `gha_unit_tests` jobs have not passed on ARM yet.
 - [ ] Trial run in `sbx`: point an `sbx/*` branch of a test repo at `@sbx/arm64-safe-jobs`. The actions have run or been checked on ARM, but the workflows that write have not been run whole.
 - [ ] Set up ARM in `shs`: the ARM pools in its `github-runners` config, plus the upgraded runner module and ARM image if not there yet.
