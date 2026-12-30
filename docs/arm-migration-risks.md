@@ -1,6 +1,6 @@
 # Moving all GitHub Actions jobs to ARM64 runners: exceptions and risks
 
-Static review of `Intelliflo/github-actions` (`master`), checked against test runs on the sbx ARM runners. Current as of 30 Dec 2026, [run 52819983072](https://github.com/Intelliflo/Microservice.Test/actions/runs/52819983072) (section 9).
+Static review of `Intelliflo/github-actions` (`master`), checked against test runs on the sbx ARM runners. Current as of 30 Dec 2026, [run 52826996719](https://github.com/Intelliflo/Microservice.Test/actions/runs/52826996719) (section 9).
 
 ## Verdict
 
@@ -99,7 +99,7 @@ An instance type label does not guarantee the type. No workflow jobs were moved 
 
 ## 8. Applied: first batch of jobs
 
-On branch `sbx/arm64-safe-jobs` of `github-actions`, 102 jobs now use `[self-hosted, linux, arm64-small, sbx|shs]`. They run no containers or builds. `arm64-small` was added to `.github/linters/actionlint.yml`.
+On branch `sbx/arm64-safe-jobs` of `github-actions`, 102 jobs now use `[self-hosted, linux, arm64-small, sbx|shs]`. They run no containers or builds. `arm64-small` and `arm64-medium` are listed in `.github/linters/actionlint.yml`.
 
 **Do not merge until the `shs` ARM pool exists** with labels `arm64-small` and `shs`. Without it, every converted job that selects `shs` stays queued.
 
@@ -115,7 +115,7 @@ These are static checks: the branch has no recorded workflow run in `github-acti
 - ARM runners get the same IAM policies as x64, and `arm64-small` matches `small` on memory and maximum count.
 - `linux-arm64.yaml.tpl` does not set `runner_log_files`, unlike the x64 template. Check that the ARM system log reaches CloudWatch.
 
-Moved afterwards, taking the total to 114 jobs (same checks pass, not run on ARM): `calculate-semver` in the service and init build stages, `promote-resources`, `post-merge-tasks`, `run-ui-tests`, `check-sql-big-tables`, `send-package-comments`, `check-change-type-modified` and `check-file-changes`. `validate-terraform` stays on x64 (section 11, table B). A third batch of 29 followed a test run (section 9), taking the total to 143.
+Moved afterwards, taking the total to 114 jobs (same checks pass, not run on ARM): `calculate-semver` in the service and init build stages, `promote-resources`, `post-merge-tasks`, `run-ui-tests`, `check-sql-big-tables`, `send-package-comments`, `check-change-type-modified` and `check-file-changes`. `validate-terraform` stays on x64 (section 11, table B). A third batch of 29 followed a test run (section 9), taking the total to 143. `run-ps-unit-tests` followed on `arm64-medium`, making 144.
 
 ## 9. Test results
 
@@ -143,7 +143,7 @@ A later run with the `gha_*` jobs, [52813707561](https://github.com/Intelliflo/M
 | `github-actions` Pester tests | **Failed:** the image installed Pester 6, which drops `Assert-MockCalled` |
 | Terraform | Failed on ARM and x64: the test read the wrong version file |
 
-Both image faults are fixed in the noble component of `terraform-shared-services`; the image still needs rebuilding.
+Both image faults are fixed in the noble component of `terraform-shared-services`; the image still needs rebuilding. The Pester tests no longer depend on it (below).
 
 [Run 52818650940](https://github.com/Intelliflo/Microservice.Test/actions/runs/52818650940) added tests for jobs already moved to ARM, taken from `@sbx/arm64-safe-jobs`:
 
@@ -155,7 +155,15 @@ Both image faults are fixed in the noble component of `terraform-shared-services
 | setup-workflow, dependency checks, lambda zip, Terraform | Passed |
 | Unit tests in Docker, `github-actions` Pester tests | **Failed** as above: the runners still use the old image |
 
-[Run 52819983072](https://github.com/Intelliflo/Microservice.Test/actions/runs/52819983072) had the same result: 28 jobs passed and the same two ARM jobs failed. Its ARM runners still used AMI `ami-04c9f8442d9575099` with Pester 6.3.0, so the image fixes are **still untested**. The x64 control passes the Pester suite; only a rebuilt image will show whether Pester 6 explains all 58 ARM failures.
+The `github-actions` unit test workflow and the test now install Pester 5 for the runner user if the newest installed version is not 5. With that, [run 52826996719](https://github.com/Intelliflo/Microservice.Test/actions/runs/52826996719), still on the old ARM image (`ami-04c9f8442d9575099`), gave:
+
+| Test | `arm64-medium` | `medium` (x64) |
+|---|---|---|
+| Pester, `GITHUB_REF_NAME` set to `master` | 1042 passed, 0 failed | 1042 passed, 0 failed |
+| `zyborg/pester-tests-report`, on an `sbx/*` ref | 1041 passed, 1 failed | 1041 passed, 1 failed |
+| Unit tests in Docker | **Failed:** ECR login | Passed |
+
+All other jobs passed. The one report action failure is the `read-workflow-settings` label test (section 11). The action exits 1 on any failed test, even with `tests_fail_step: false`, and took about 10 minutes to finish after that failure on both architectures.
 
 ## 10. arm64 images in ECR
 
@@ -182,7 +190,7 @@ As of 30 Dec 2026.
 ### Before merging, in order
 
 - [ ] Rebuild the ARM image from the fixed `terraform-shared-services` component and replace running ARM runners. Without it, `docker login` to ECR fails on ARM. Job logs must then show an AMI other than `ami-04c9f8442d9575099`.
-- [ ] Re-run `verify-instances.yml`: the `gha_pester` and `gha_unit_tests` jobs have not passed on ARM yet.
+- [ ] Re-run `verify-instances.yml`: the `gha_unit_tests` job has not passed on ARM yet.
 - [ ] Trial run in `sbx`: point an `sbx/*` branch of a test repo at `@sbx/arm64-safe-jobs`. The actions have run or been checked on ARM, but the workflows that write have not been run whole.
 - [ ] Set up ARM in `shs`: the ARM pools in its `github-runners` config, plus the upgraded runner module and ARM image if not there yet.
 - [ ] Open and merge the PRs (none found for the current branches): `terraform-shared-services`, then `intelliflo-cloud-platform`, then `github-actions` last.
@@ -201,9 +209,9 @@ As of 30 Dec 2026.
 
 ### Left to migrate in `github-actions`
 
-143 jobs ask for ARM and 48 do not. 17 more only call a reusable workflow, so they have no label of their own.
+144 jobs ask for ARM and 47 do not. 17 more only call a reusable workflow, so they have no label of their own.
 
-#### A. Still to prove (7)
+#### A. Still to prove (6)
 
 | Jobs | Workflows | Why it has not moved |
 |---|---|---|
@@ -212,7 +220,6 @@ As of 30 Dec 2026.
 | `analyze-coverage-changes` (2) | `analyze-test-coverage-changes`, `gather-test-coverage-for-all-services` (`shs` only, heavy processing) | No test |
 | `turbinia-validation` | `feature-flags_on-review` | The validator builds on ARM, but no feature file has been validated |
 | `validate-settings` | `_internal-srv-build-stage` | No test |
-| `run-ps-unit-tests` | `github-actions_unit-tests` | Needs the rebuilt ARM image (Pester 5), then `gha_pester` |
 
 #### B. Check something first (5)
 
