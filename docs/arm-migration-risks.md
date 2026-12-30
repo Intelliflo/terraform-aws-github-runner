@@ -138,6 +138,16 @@ A later run with the `gha_*` jobs, [52813707561](https://github.com/Intelliflo/M
 
 Both image faults are fixed in the noble component of `terraform-shared-services`; the image still needs rebuilding.
 
+[Run 52818650940](https://github.com/Intelliflo/Microservice.Test/actions/runs/52818650940) added tests for jobs already moved to ARM, taken from `@sbx/arm64-safe-jobs`:
+
+| Test | ARM result |
+|---|---|
+| Read-only actions run for real: `get-ecr-account`, `retrieve-packages-names`, `detect-programming-languages`, `check-package-exists` | Passed, outputs checked |
+| Every command called by the 61 actions that ARM jobs use exists on the runner | Passed. This does not run the actions that write (tags, packages, S3, messages) |
+| Reusable workflows `_shared-analysis-code-ql` and `_shared-analysis-amazon-ecr`, called whole | Passed. Both only print a retirement notice |
+| setup-workflow, dependency checks, lambda zip, Terraform | Passed |
+| Unit tests in Docker, `github-actions` Pester tests | **Failed** as above: the runners still use the old image |
+
 ## 10. arm64 images in ECR
 
 In `597747411843`. Each has the tags `latest-arm64` and `<version>-arm64`. The `latest` tags are amd64.
@@ -163,9 +173,8 @@ As of 30 Dec 2026.
 ### Before merging, in order
 
 - [ ] Rebuild the ARM image from the fixed `terraform-shared-services` component and replace running ARM runners. Without it, `docker login` to ECR fails on ARM.
-- [ ] Re-run `verify-instances.yml`: the `gha_terraform`, `gha_pester` and `gha_unit_tests` jobs have not passed yet.
-- [ ] Push the latest commits (`github-actions`, `Microservice.Test`, `terraform-shared-services`, `terraform-aws-github-runner`).
-- [ ] Trial run in `sbx`: point an `sbx/*` branch of a test repo at `@sbx/arm64-safe-jobs`. The actions have run on ARM, but the whole workflows have not.
+- [ ] Re-run `verify-instances.yml`: the `gha_pester` and `gha_unit_tests` jobs have not passed on ARM yet.
+- [ ] Trial run in `sbx`: point an `sbx/*` branch of a test repo at `@sbx/arm64-safe-jobs`. The actions have run or been checked on ARM, but the workflows that write have not been run whole.
 - [ ] Set up ARM in `shs`: the ARM pools in its `github-runners` config, plus the upgraded runner module and ARM image if not there yet.
 - [ ] Open and merge the PRs (none found for the current branches): `terraform-shared-services`, then `intelliflo-cloud-platform`, then `github-actions` last.
 
@@ -200,7 +209,7 @@ As of 30 Dec 2026.
 
 | Jobs | Workflows | Check |
 |---|---|---|
-| `validate-terraform` (2) | `_internal-validate-code`, `_internal-validate-code-partial-test` | `gha_terraform` needs a re-run. Other repositories may use providers with no `linux_arm64` build |
+| `validate-terraform` (2) | `_internal-validate-code`, `_internal-validate-code-partial-test` | `gha_terraform` passes on ARM. Other repositories may use providers with no `linux_arm64` build |
 | `create-and-publish-packages` | `_shared-data-on-merge` | NuGet packing in Docker. It publishes, so there is no safe test |
 | `infer` (`large`) | `_shared-analysis-infer` | Infer# is disabled today; check it before enabling on ARM |
 | `publish-docker-image` | `github-actions_create-apiclientgen-base-image` | `gha_pester` only dry-runs the manifest command, not the publish (B4) |
