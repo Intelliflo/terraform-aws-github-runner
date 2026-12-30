@@ -6,6 +6,8 @@ This investigation covers the cold-start time of the `linux-arm64-small` GitHub 
 
 Evidence: [Microservice.Test run 52496505643](https://github.com/Intelliflo/Microservice.Test/actions/runs/52496505643).
 
+The measurements below were taken on the Amazon Linux 2023 ARM image. The ARM image has since moved to Ubuntu 24.04, which has not been timed.
+
 ## Measured timeline
 
 Run created: `2026-12-29 10:00:37 UTC`
@@ -90,7 +92,7 @@ Changed in `terraform-shared-services` (release `1.1.84`) and the `sbx` unit in 
 
 | Recommendation | Status |
 |---|---|
-| Ready-to-register AMI boot | Done. `linux-arm64.yaml.tpl` uses `templates/user-data-al2023.sh`: no `dnf upgrade-minimal`, no package installs, no runner download. |
+| Ready-to-register AMI boot | Done. `linux-arm64.yaml.tpl` uses `templates/user-data-ubuntu-arm64.sh`: no package upgrades or installs, no runner download. |
 | Binaries syncer | Disabled for ARM64, which removes the `linux_arm64` syncer Lambda and S3 bucket. |
 | Warm capacity | Wired up but off in `sbx` (`idle_count = 0`). Raising it keeps that many runners warm on weekdays 08:00-23:55 Europe/London. |
 | Startup timestamps | Partial. User data logs UTC time and uptime at start, before registration, and at the end. |
