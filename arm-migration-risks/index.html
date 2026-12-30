@@ -1,0 +1,2169 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Moving all GitHub Actions jobs to ARM64 runners: exceptions and risks - GitHub Runners on AWS</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#moving-all-github-actions-jobs-to-arm64-runners-exceptions-and-risks" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="GitHub Runners on AWS" class="md-header__button md-logo" aria-label="GitHub Runners on AWS" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m13.13 22.19-1.63-3.83c1.57-.58 3.04-1.36 4.4-2.27zM5.64 12.5l-3.83-1.63 6.1-2.77C7 9.46 6.22 10.93 5.64 12.5M19.22 4c.28 0 .53 0 .74.05.17 1.39-.02 4.25-3.3 7.53-1.7 1.71-3.73 3.02-6.01 3.89l-2.15-2.1c.92-2.31 2.23-4.34 3.92-6.03C15.18 4.58 17.64 4 19.22 4m0-2c-1.98 0-4.98.69-8.22 3.93-2.19 2.19-3.5 4.6-4.35 6.71-.28.75-.09 1.57.46 2.13l2.13 2.12c.38.38.89.61 1.42.61.23 0 .47-.06.7-.15A19.1 19.1 0 0 0 18.07 13c5.66-5.66 3.54-10.61 3.54-10.61S20.7 2 19.22 2m-4.68 7.46c-.78-.78-.78-2.05 0-2.83s2.05-.78 2.83 0c.77.78.78 2.05 0 2.83s-2.05.78-2.83 0m-5.66 7.07-1.41-1.41zM6.24 22l3.64-3.64c-.34-.09-.67-.24-.97-.45L4.83 22zM2 22h1.41l4.77-4.76-1.42-1.41L2 20.59zm0-2.83 4.09-4.08c-.21-.3-.36-.62-.45-.97L2 17.76z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            GitHub Runners on AWS
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Moving all GitHub Actions jobs to ARM64 runners: exceptions and risks
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/philips-labs/terraform-aws-github-runner" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    philips-labs/terraform-aws-github-runner
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="GitHub Runners on AWS" class="md-nav__button md-logo" aria-label="GitHub Runners on AWS" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m13.13 22.19-1.63-3.83c1.57-.58 3.04-1.36 4.4-2.27zM5.64 12.5l-3.83-1.63 6.1-2.77C7 9.46 6.22 10.93 5.64 12.5M19.22 4c.28 0 .53 0 .74.05.17 1.39-.02 4.25-3.3 7.53-1.7 1.71-3.73 3.02-6.01 3.89l-2.15-2.1c.92-2.31 2.23-4.34 3.92-6.03C15.18 4.58 17.64 4 19.22 4m0-2c-1.98 0-4.98.69-8.22 3.93-2.19 2.19-3.5 4.6-4.35 6.71-.28.75-.09 1.57.46 2.13l2.13 2.12c.38.38.89.61 1.42.61.23 0 .47-.06.7-.15A19.1 19.1 0 0 0 18.07 13c5.66-5.66 3.54-10.61 3.54-10.61S20.7 2 19.22 2m-4.68 7.46c-.78-.78-.78-2.05 0-2.83s2.05-.78 2.83 0c.77.78.78 2.05 0 2.83s-2.05.78-2.83 0m-5.66 7.07-1.41-1.41zM6.24 22l3.64-3.64c-.34-.09-.67-.24-.97-.45L4.83 22zM2 22h1.41l4.77-4.76-1.42-1.41L2 20.59zm0-2.83 4.09-4.08c-.21-.3-.36-.62-.45-.97L2 17.76z"/></svg>
+
+    </a>
+    GitHub Runners on AWS
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/philips-labs/terraform-aws-github-runner" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    philips-labs/terraform-aws-github-runner
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../runner-registration-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runner registration optimisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modules
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Modules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/runners/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runners (main)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_2" id="__nav_6_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Submodules (public)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Submodules (public)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/public/multi-runner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi Runners
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/public/ami-housekeeper/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AMI Housekeeper
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/public/download-lambda/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lambda Downloader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/public/setup-iam-permissions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setup IAM permissions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Submodules (internal)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Submodules (internal)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/internal/runners/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runners
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/internal/runner-binaries-syncer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Syncer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/internal/ssm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SSM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/internal/webhook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webhook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../modules/internal/webhook-github-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Update Webhook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/default/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Default
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/multi-runner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi Runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/ephemeral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ephemeral
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/arm64/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ARM64
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/windows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Windows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/prebuilt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom AMI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/termination-watcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Termination watcher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/lambda-download/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lambda download
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/permissions-boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Permissions boundary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ami-examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AMI examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#verdict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verdict
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-silent-failures-highest-risk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Silent failures (highest risk)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-hard-blockers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Hard blockers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-needs-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Needs changes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Needs changes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tool-cache-opthostedtoolcache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tool cache (/opt/hostedtoolcache)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-capacity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Capacity
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-not-a-risk-now" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Not a risk now
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-suggested-phases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Suggested phases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-applied-arm-pools-sbx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Applied: ARM pools (sbx)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-applied-first-batch-of-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Applied: first batch of jobs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Applied: first batch of jobs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#re-evaluation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Re-evaluation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-test-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Test results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-arm64-images-in-ecr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. arm64 images in ECR
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-still-missing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Still missing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11. Still missing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#before-merging-in-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before merging, in order
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worth-fixing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worth fixing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#not-tested-on-arm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not tested on ARM
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#left-to-migrate-in-github-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to migrate in github-actions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Left to migrate in github-actions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-still-to-prove-6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Still to prove (6)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-check-something-first-5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Check something first (5)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#c-jobs-that-take-their-label-from-settings-tests-and-packages-11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C. Jobs that take their label from settings: tests and packages (11)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d-stay-on-x64-for-now-25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D. Stay on x64 for now (25)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/philips-labs/terraform-aws-github-runner/edit/main/docs/arm-migration-risks.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="moving-all-github-actions-jobs-to-arm64-runners-exceptions-and-risks">Moving all GitHub Actions jobs to ARM64 runners: exceptions and risks</h1>
+<p>Static review of <code>Intelliflo/github-actions</code> (<code>master</code>), checked against test runs on the sbx ARM runners. Current as of 30 Dec 2026, <a href="https://github.com/Intelliflo/Microservice.Test/actions/runs/52826996719">run 52826996719</a> (section 9).</p>
+<h2 id="verdict">Verdict</h2>
+<p>Do not replace all runners in one change. Some jobs cannot run on ARM today, and two areas can produce wrong artifacts while the pipeline stays green. Move jobs in phases and keep an x64 pool.</p>
+<p><strong>Not ready to go live:</strong> there are no ARM runners in <code>shs</code>. Section 11 lists everything still missing.</p>
+<h2 id="1-silent-failures-highest-risk">1. Silent failures (highest risk)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Risk</th>
+<th>Evidence</th>
+<th>Effect</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>Application images are built without <code>--platform</code></td>
+<td><code>actions/application/build-docker-image/code.ps1</code></td>
+<td>An ARM runner builds and pushes <strong>arm64 images</strong> that are then deployed to amd64 clusters. Existing-image reuse and retagging can carry them to later environments.</td>
+<td>Pass <code>--platform linux/amd64</code> with cross-compiling Dockerfiles, or keep builds on x64.</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>Python Lambda dependencies are installed for the build host</td>
+<td><code>actions/lambda/create-copy-zip-to-s3/code.ps1:63</code></td>
+<td>aarch64 native wheels get packaged into x86_64 Lambdas and fail at invocation.</td>
+<td><code>pip install --platform manylinux2014_x86_64 --platform manylinux_2_28_x86_64 --only-binary=:all:</code> (tested), or keep on x64.</td>
+</tr>
+</tbody>
+</table>
+<p>S1: the ARM image has no QEMU, so a <code>RUN</code> step in an amd64 stage fails. Dockerfiles must cross-compile (<code>FROM --platform=$BUILDPLATFORM</code>); this was tested and gives an amd64 image. QEMU is not a way round it: <code>dotnet run</code> hung under emulation. Consumer Dockerfiles that hardcode <code>--runtime linux-x64</code> on an arm64 base produce an image that does not start.</p>
+<p>S2 assumes the Lambdas are x86_64. Check each function's <code>architectures</code> setting.</p>
+<h2 id="2-hard-blockers">2. Hard blockers</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Blocker</th>
+<th>Affected</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1</td>
+<td>Private ECR mirrors: <code>latest</code> is amd64 only</td>
+<td>API tests, OWASP, EF migrations</td>
+<td>arm64 images are in separate tags (section 10). Pipeline defaults do not use them yet.</td>
+</tr>
+<tr>
+<td>B2</td>
+<td>SQL Server has no arm64 image (<code>actions/pull-request/get-sql-image/code.ps1:34</code>)</td>
+<td><code>_internal-run-api-tests.yml</code>, <code>_shared-analysis-owasp.yml</code></td>
+<td>Blocked. These jobs stay on x64. Azure SQL Edge is not a replacement: it is retired.</td>
+</tr>
+<tr>
+<td>B3</td>
+<td>super-linter <code>v9.0.0</code> is amd64 only</td>
+<td>Code validation and linting workflows</td>
+<td>Blocked.</td>
+</tr>
+<tr>
+<td>B4</td>
+<td>The published <code>apiclientgen</code> image is amd64 only</td>
+<td>OpenAPI client generation</td>
+<td>Fix ready, not merged (below).</td>
+</tr>
+<tr>
+<td>B5</td>
+<td>The AWS emulator image on <code>master</code> downloads the x86_64 RPM</td>
+<td>Tests that use the emulator</td>
+<td>Fix ready, not merged. The arm64 image is already in ECR.</td>
+</tr>
+<tr>
+<td>B6</td>
+<td>Windows jobs</td>
+<td><code>_internal-srv-build-stage.yml</code> (<code>build-database</code>, msbuild), <code>is_windows</code> repos, default <code>windows-2022</code></td>
+<td>Stay on Windows x64.</td>
+</tr>
+</tbody>
+</table>
+<p>B4: the existing Dockerfile builds natively on arm64. <code>github-actions_create-apiclientgen-base-image.yml</code> now builds amd64 and arm64 on native runners and publishes one multi-arch image on merge. The arm64 job always uses the <code>sbx</code> pool, including for merges that publish from <code>shs</code>.</p>
+<p><code>github-actions_update-ci-containers.yml</code> mirrors with <code>docker pull</code>/<code>tag</code>/<code>push</code>, which keeps one architecture. Use <code>docker buildx imagetools create</code> to keep it arm64-capable. Postgres is not in that workflow, so find how it is mirrored.</p>
+<h2 id="3-needs-changes">3. Needs changes</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td><strong>Runner labels</strong></td>
+<td>ARM pools have the default labels (<code>self-hosted</code>, <code>linux</code>, <code>arm64</code>) plus <code>arm64-&lt;size&gt;</code>, the instance type and the environment. They must <strong>not</strong> have <code>small</code>, <code>medium</code> or <code>large</code>, or GitHub gives them x64 jobs. Jobs must ask for <code>arm64</code> or <code>arm64-&lt;size&gt;</code>; <code>arm64</code> alone starts the small pool but any free ARM runner can take it. See <code>arm-runner-label-selection.md</code>.</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>Label sources</td>
+<td>Hardcoded <code>runs-on</code> in workflows, defaults in <code>read-workflow-settings/code.ps1</code>, the settings schema, and overrides in consuming repos (not reviewed).</td>
+</tr>
+<tr>
+<td>C3</td>
+<td><code>actions/setup-python</code> (5 active uses)</td>
+<td>There are no builds for Amazon Linux 2023, so the ARM image moved to <strong>Ubuntu 24.04 Minimal</strong>. <code>setup-python</code> downloads any version listed for <code>24.04</code> arm64 in the <a href="https://raw.githubusercontent.com/actions/python-versions/main/versions-manifest.json">versions manifest</a> into <code>/opt/hostedtoolcache</code> (see below). Minimal images carry fewer tools than the x64 runners, so a job may need to install extra ones.</td>
+</tr>
+<tr>
+<td>C4</td>
+<td><code>linux-x64</code> runtime identifiers</td>
+<td><code>_shared-ef-migrations.yml:35</code>, <code>actions/lambda/create-zip-files/code.ps1:16</code>. Publishing cross-compiles, but running the output on an ARM runner (EF bundle) fails.</td>
+</tr>
+<tr>
+<td>C5</td>
+<td>E2E Playwright base image</td>
+<td><code>actions/test/e2e-tests/base-image/Dockerfile</code> downloads amd64 PowerShell, sops and consul-template. arm64 downloads and an arm64 upstream Playwright image exist.</td>
+</tr>
+<tr>
+<td>C6</td>
+<td>Self-built CI images</td>
+<td>Base-image workflows build only for the host architecture. Publish multi-arch before any consumer moves, or an ARM build will replace the amd64 tag.</td>
+</tr>
+<tr>
+<td>C7</td>
+<td>Docker behaviour</td>
+<td>The ARM image now uses <strong>rootless Docker</strong>, like the x64 Ubuntu image, so files written to bind mounts belong to the runner user. As on x64, <code>--network host</code> means the rootless network namespace, so such containers cannot reach services listening on the runner's own <code>localhost</code>, and <code>sudo docker</code> does not reach the daemon the jobs use.</td>
+</tr>
+<tr>
+<td>C8</td>
+<td>Consumer repos</td>
+<td>Native NuGet/npm packages, Dockerfiles, Testcontainers images and downloaded tools may be x64 only (not reviewed).</td>
+</tr>
+</tbody>
+</table>
+<p>ARM runners default to Python 3.15 and .NET SDK 11; the <code>shs</code> x64 runners have Python 3.13 and SDK 10. Pin versions before moving jobs.</p>
+<h3 id="tool-cache-opthostedtoolcache">Tool cache (<code>/opt/hostedtoolcache</code>)</h3>
+<ul>
+<li>The prebuilt Python releases are compiled for this path. The ARM image creates the directory, gives it to the runner user (<code>install-1-packages-noble.yaml</code>) and sets <code>AGENT_TOOLSDIRECTORY</code> to it (<code>install-2-runner-noble.yaml</code>). The x64 Ubuntu image does not set the variable, so its cache stays in the runner's default, <code>_work/_tool</code>.</li>
+<li>The image leaves it <strong>empty</strong>. The first job on each new runner downloads the version it asks for, so it needs access to GitHub and adds that time to the job. <code>setup-node</code> uses the same cache.</li>
+<li>ARM runners are not ephemeral, so the cache lasts until the instance is replaced. Anything installed into a cached interpreter, such as the <code>pip install --upgrade pip</code> the Python workflows run, is seen by later jobs, including jobs from other repositories. Use a virtual environment or <code>pip install -t</code> for dependencies.</li>
+<li>To avoid the download, add the pinned version (3.12.3) to the image. This has not been tried.</li>
+</ul>
+<h2 id="4-capacity">4. Capacity</h2>
+<ul>
+<li>ARM runners exist only in <strong>sbx</strong>. There is no <code>shs</code> pool, and most jobs select <code>shs</code> outside <code>sbx/*</code> branches.</li>
+<li>There are three sizes (section 7). Builds, tests, mutation testing and service containers will not fit reliably in the small pool (2 GB); use medium or large.</li>
+<li>ARM runners are reused between jobs (not ephemeral), so anything a job leaves behind (files, containers, images) affects later jobs, and label changes only apply to new runners.</li>
+<li><code>runs-on</code> entries in workflows (before section 8): 154 <code>small</code>, 9 <code>medium</code>, 1 <code>large</code>, 23 taken from settings.</li>
+</ul>
+<h2 id="5-not-a-risk-now">5. Not a risk now</h2>
+<ul>
+<li>Infer#: disabled (<code>skip_infer: true</code> in <code>_shared-analysis-infer.yml</code>).</li>
+<li>CodeQL: retired; the workflow only prints a notice.</li>
+<li>consul and vault service containers come directly from public ECR (multi-arch upstream).</li>
+<li><code>mono:6.12.0.122</code> (NuGet pack in Docker) has arm64.</li>
+<li>The JavaScript third-party actions are architecture independent.</li>
+</ul>
+<h2 id="6-suggested-phases">6. Suggested phases</h2>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Scope</th>
+<th>Prerequisite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>ARM pools, sizes and labels (done in sbx)</td>
+<td><code>shs</code> pool</td>
+</tr>
+<tr>
+<td>1</td>
+<td>PR metadata, comments, tags, semver, approvals, Slack jobs</td>
+<td>Phase 0; trial run</td>
+</tr>
+<tr>
+<td>2</td>
+<td>.NET/Node unit tests and package builds without containers</td>
+<td>C8</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Tests using redis, mongo, postgres and similar</td>
+<td>B1, C3, C7</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Application images and Lambda packages</td>
+<td>S1, S2; deployment targets confirmed</td>
+</tr>
+<tr>
+<td>After merge</td>
+<td>AWS emulator tests, client generation</td>
+<td>B4, B5 merged and published</td>
+</tr>
+<tr>
+<td>Stay x64</td>
+<td>SQL Server, super-linter, Windows</td>
+<td>B2, B3, B6</td>
+</tr>
+</tbody>
+</table>
+<p>Phase 1 is "likely safe", not proven: run each workflow once on ARM before switching the default.</p>
+<h2 id="7-applied-arm-pools-sbx">7. Applied: ARM pools (sbx)</h2>
+<p>Defined in the sbx <code>github-runners</code> unit in <code>intelliflo-cloud-platform</code> and deployed.</p>
+<table>
+<thead>
+<tr>
+<th>Label</th>
+<th>Instance types</th>
+<th>Max</th>
+<th>Seen in the test run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arm64-small</code></td>
+<td><code>t4g.small</code> (2 vCPU, 2 GB, burstable)</td>
+<td>30</td>
+<td><code>t4g.small</code></td>
+</tr>
+<tr>
+<td><code>arm64-medium</code></td>
+<td><code>m7g.large</code>, <code>m6g.large</code> (2 vCPU, 8 GB)</td>
+<td>20</td>
+<td><code>m6g.large</code></td>
+</tr>
+<tr>
+<td><code>arm64-large</code></td>
+<td><code>m7g.4xlarge</code>, <code>m6g.4xlarge</code> (16 vCPU, 64 GB)</td>
+<td>3</td>
+<td><code>m6g.4xlarge</code></td>
+</tr>
+</tbody>
+</table>
+<p>An instance type label does not guarantee the type. No workflow jobs were moved to the medium or large pools, apart from the <code>apiclientgen</code> arm64 build.</p>
+<h2 id="8-applied-first-batch-of-jobs">8. Applied: first batch of jobs</h2>
+<p>On branch <code>sbx/arm64-safe-jobs</code> of <code>github-actions</code>, 102 jobs now use <code>[self-hosted, linux, arm64-small, sbx|shs]</code>. They run no containers or builds. <code>arm64-small</code> and <code>arm64-medium</code> are listed in <code>.github/linters/actionlint.yml</code>.</p>
+<p><strong>Do not merge until the <code>shs</code> ARM pool exists</strong> with labels <code>arm64-small</code> and <code>shs</code>. Without it, every converted job that selects <code>shs</code> stays queued.</p>
+<p>Some jobs remain on x64 (section 11), so a pipeline uses both pools.</p>
+<h3 id="re-evaluation">Re-evaluation</h3>
+<p>These are static checks: the branch has no recorded workflow run in <code>github-actions</code>. Section 9 has the tests run from <code>Microservice.Test</code>.</p>
+<ul>
+<li>All 102 jobs in the first batch are still safe to run on ARM. Outside core PowerShell and the repo's own code they call <code>aws</code>, <code>git</code>, <code>chmod</code>, <code>mkdir</code> and <code>Invoke-PackageChecks</code>.</li>
+<li><code>Invoke-PackageChecks</code> (3 jobs) comes from <code>intelliflo-devexp</code>, installed at run time. With the <code>prerelease</code> check it runs <code>dotnet restore</code> and <code>dotnet list</code>, not <code>nuget.exe</code>.</li>
+<li>Those 3 jobs have no <code>setup-dotnet</code>, so they use the newest SDK on the runner: 11 on ARM, latest LTS on x64. A <code>global.json</code> in the calling repo overrides this.</li>
+<li>ARM runners get the same IAM policies as x64, and <code>arm64-small</code> matches <code>small</code> on memory and maximum count.</li>
+<li><code>linux-arm64.yaml.tpl</code> does not set <code>runner_log_files</code>, unlike the x64 template. Check that the ARM system log reaches CloudWatch.</li>
+</ul>
+<p>Moved afterwards, taking the total to 114 jobs (same checks pass, not run on ARM): <code>calculate-semver</code> in the service and init build stages, <code>promote-resources</code>, <code>post-merge-tasks</code>, <code>run-ui-tests</code>, <code>check-sql-big-tables</code>, <code>send-package-comments</code>, <code>check-change-type-modified</code> and <code>check-file-changes</code>. <code>validate-terraform</code> stays on x64 (section 11, table B). A third batch of 29 followed a test run (section 9), taking the total to 143. <code>run-ps-unit-tests</code> followed on <code>arm64-medium</code>, making 144.</p>
+<h2 id="9-test-results">9. Test results</h2>
+<p><code>verify-instances.yml</code> in <code>Microservice.Test</code>, <a href="https://github.com/Intelliflo/Microservice.Test/actions/runs/52802199998">run 52802199998</a>. All 12 jobs passed, with every ARM job on Ubuntu 24.04.5 (AMI <code>ami-04c9f8442d9575099</code>).</p>
+<p>Passed:</p>
+<ul>
+<li>x64 jobs (<code>small</code>) ran on x64 runners, and each ARM pool label got an ARM runner. The <code>arm64</code> job without a size was taken by a medium runner, as C1 describes.</li>
+<li>The arm64 redis, memcached, mongo, postgres, wiremock, seq and AWS emulator images start from private ECR.</li>
+<li>A .NET app builds and runs inside an arm64 image, and on the ARM runner itself.</li>
+<li>The S1 and S2 fixes, <code>linux-x64</code> publishing (C4) and arm64 downloads (C5).</li>
+<li><code>actions/setup-python</code> installed Python 3.12.3 from the versions manifest (C3).</li>
+<li>Rootless Docker: bind-mounted files belong to the runner user and published ports are reachable (C7).</li>
+</ul>
+<p>Not tested: <code>--network host</code> and <code>docker build</code> with network access on ARM, C2, C8, ARM in <code>shs</code>, and <code>apiclientgen</code> on a runner.</p>
+<p>A missing tool, a failed command, or a <code>RISK</code> / <code>NOT CHECKED</code> result fails the workflow. <code>KNOWN</code> only warns. It marks accepted limitations: S1 default platform and no amd64 emulation, S2 default <code>pip</code>, B2, B3, the private <code>apiclientgen</code> image, the x86_64 RPM, running <code>linux-x64</code> output, images with no arm64 build, and cases the workflow cannot test.</p>
+<p>A later run with the <code>gha_*</code> jobs, <a href="https://github.com/Intelliflo/Microservice.Test/actions/runs/52813707561">52813707561</a>, ran real <code>github-actions</code> steps on ARM with x64 as a control:</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>ARM result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>setup-workflow, dependency checks, lambda zip</td>
+<td>Passed. 29 more jobs moved to ARM on the strength of these</td>
+</tr>
+<tr>
+<td>Unit tests in Docker</td>
+<td><strong>Failed:</strong> <code>docker login</code> to ECR. Ubuntu noble ships <code>amazon-ecr-credential-helper</code> 0.7.1, which ignores <code>AWS_ECR_IGNORE_CREDS_STORAGE</code></td>
+</tr>
+<tr>
+<td><code>github-actions</code> Pester tests</td>
+<td><strong>Failed:</strong> the image installed Pester 6, which drops <code>Assert-MockCalled</code></td>
+</tr>
+<tr>
+<td>Terraform</td>
+<td>Failed on ARM and x64: the test read the wrong version file</td>
+</tr>
+</tbody>
+</table>
+<p>Both image faults are fixed in the noble component of <code>terraform-shared-services</code>; the image still needs rebuilding. The Pester tests no longer depend on it (below).</p>
+<p><a href="https://github.com/Intelliflo/Microservice.Test/actions/runs/52818650940">Run 52818650940</a> added tests for jobs already moved to ARM, taken from <code>@sbx/arm64-safe-jobs</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>ARM result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read-only actions run for real: <code>get-ecr-account</code>, <code>retrieve-packages-names</code>, <code>detect-programming-languages</code>, <code>check-package-exists</code></td>
+<td>Passed, outputs checked</td>
+</tr>
+<tr>
+<td>Every command called by the 61 actions that ARM jobs use exists on the runner</td>
+<td>Passed. This does not run the actions that write (tags, packages, S3, messages)</td>
+</tr>
+<tr>
+<td>Reusable workflows <code>_shared-analysis-code-ql</code> and <code>_shared-analysis-amazon-ecr</code>, called whole</td>
+<td>Passed. Both only print a retirement notice</td>
+</tr>
+<tr>
+<td>setup-workflow, dependency checks, lambda zip, Terraform</td>
+<td>Passed</td>
+</tr>
+<tr>
+<td>Unit tests in Docker, <code>github-actions</code> Pester tests</td>
+<td><strong>Failed</strong> as above: the runners still use the old image</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>github-actions</code> unit test workflow and the test now install Pester 5 for the runner user if the newest installed version is not 5. With that, <a href="https://github.com/Intelliflo/Microservice.Test/actions/runs/52826996719">run 52826996719</a>, still on the old ARM image (<code>ami-04c9f8442d9575099</code>), gave:</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th><code>arm64-medium</code></th>
+<th><code>medium</code> (x64)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pester, <code>GITHUB_REF_NAME</code> set to <code>master</code></td>
+<td>1042 passed, 0 failed</td>
+<td>1042 passed, 0 failed</td>
+</tr>
+<tr>
+<td><code>zyborg/pester-tests-report</code>, on an <code>sbx/*</code> ref</td>
+<td>1041 passed, 1 failed</td>
+<td>1041 passed, 1 failed</td>
+</tr>
+<tr>
+<td>Unit tests in Docker</td>
+<td><strong>Failed:</strong> ECR login</td>
+<td>Passed</td>
+</tr>
+</tbody>
+</table>
+<p>All other jobs passed. The one report action failure is the <code>read-workflow-settings</code> label test (section 11). The action exits 1 on any failed test, even with <code>tests_fail_step: false</code>, and took about 10 minutes to finish after that failure on both architectures.</p>
+<h2 id="10-arm64-images-in-ecr">10. arm64 images in ECR</h2>
+<p>In <code>597747411843</code>. Each has the tags <code>latest-arm64</code> and <code>&lt;version&gt;-arm64</code>. The <code>latest</code> tags are amd64.</p>
+<table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>arm64 version</th>
+<th>amd64 <code>latest</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>library/redis</code></td>
+<td>8.12.2</td>
+<td>7.4.2</td>
+</tr>
+<tr>
+<td><code>library/memcached</code></td>
+<td>1.6.47</td>
+<td>1.6.34</td>
+</tr>
+<tr>
+<td><code>library/mongo</code></td>
+<td>9.0.9</td>
+<td>7.0.16</td>
+</tr>
+<tr>
+<td><code>library/postgres</code></td>
+<td>18.7 (a <code>19.0-arm64</code> tag also exists)</td>
+<td>18.6</td>
+</tr>
+<tr>
+<td><code>docker-hub/wiremock/wiremock</code></td>
+<td>3.13.3</td>
+<td>3.12.0</td>
+</tr>
+<tr>
+<td><code>docker-hub/datalust/seq</code></td>
+<td>2026.2</td>
+<td>2024.3</td>
+</tr>
+<tr>
+<td><code>library/aws-emulator</code></td>
+<td>1.0.1511, 566 MB (<code>start-aws-emulator/image/Dockerfile</code>)</td>
+<td>1.0.385, 529 MB</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The arm64 images are the newest releases, so several are a major version ahead of amd64. Test with that in mind, or push the matching versions.</li>
+<li>No arm64 image: SQL Server, super-linter, microservice-identity, and <code>apiclientgen</code> until B4 is merged.</li>
+<li><code>library/mongo</code> holds 5 images, its lifecycle limit: the next push expires the oldest one.</li>
+</ul>
+<h2 id="11-still-missing">11. Still missing</h2>
+<p>As of 30 Dec 2026.</p>
+<h3 id="before-merging-in-order">Before merging, in order</h3>
+<ul>
+<li>[ ] Rebuild the ARM image from the fixed <code>terraform-shared-services</code> component and replace running ARM runners. Without it, <code>docker login</code> to ECR fails on ARM. Job logs must then show an AMI other than <code>ami-04c9f8442d9575099</code>.</li>
+<li>[ ] Re-run <code>verify-instances.yml</code>: the <code>gha_unit_tests</code> job has not passed on ARM yet.</li>
+<li>[ ] Trial run in <code>sbx</code>: point an <code>sbx/*</code> branch of a test repo at <code>@sbx/arm64-safe-jobs</code>. The actions have run or been checked on ARM, but the workflows that write have not been run whole.</li>
+<li>[ ] Set up ARM in <code>shs</code>: the ARM pools in its <code>github-runners</code> config, plus the upgraded runner module and ARM image if not there yet.</li>
+<li>[ ] Open and merge the PRs (none found for the current branches): <code>terraform-shared-services</code>, then <code>intelliflo-cloud-platform</code>, then <code>github-actions</code> last.</li>
+</ul>
+<h3 id="worth-fixing">Worth fixing</h3>
+<ul>
+<li>[ ] Set <code>runner_log_files</code> in <code>linux-arm64.yaml.tpl</code>, so the ARM system log reaches CloudWatch.</li>
+<li>[ ] Decide on the .NET default: ARM uses SDK 11, x64 the latest LTS.</li>
+<li>[ ] A <code>read-workflow-settings</code> unit test in <code>github-actions</code> expects the <code>shs</code> label, so it fails on any <code>sbx/*</code> branch.</li>
+</ul>
+<h3 id="not-tested-on-arm">Not tested on ARM</h3>
+<ul>
+<li>[ ] <code>--network host</code>, and <code>docker build</code> with network access.</li>
+<li>[ ] The <code>apiclientgen</code> image on a runner.</li>
+<li>[ ] C2 (label sources) and C8 (consumer repos).</li>
+</ul>
+<h3 id="left-to-migrate-in-github-actions">Left to migrate in <code>github-actions</code></h3>
+<p>144 jobs ask for ARM and 47 do not. 17 more only call a reusable workflow, so they have no label of their own.</p>
+<h4 id="a-still-to-prove-6">A. Still to prove (6)</h4>
+<table>
+<thead>
+<tr>
+<th>Jobs</th>
+<th>Workflows</th>
+<th>Why it has not moved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read-workflow-settings</code></td>
+<td><code>_shared-analysis-owasp</code></td>
+<td>Also logs in to ECR, which is broken until the ARM image is rebuilt</td>
+</tr>
+<tr>
+<td><code>pr_commented</code></td>
+<td><code>_shared-srv-pipeline-bot</code></td>
+<td>Also deploys and cherry-picks; not tested</td>
+</tr>
+<tr>
+<td><code>analyze-coverage-changes</code> (2)</td>
+<td><code>analyze-test-coverage-changes</code>, <code>gather-test-coverage-for-all-services</code> (<code>shs</code> only, heavy processing)</td>
+<td>No test</td>
+</tr>
+<tr>
+<td><code>turbinia-validation</code></td>
+<td><code>feature-flags_on-review</code></td>
+<td>The validator builds on ARM, but no feature file has been validated</td>
+</tr>
+<tr>
+<td><code>validate-settings</code></td>
+<td><code>_internal-srv-build-stage</code></td>
+<td>No test</td>
+</tr>
+</tbody>
+</table>
+<h4 id="b-check-something-first-5">B. Check something first (5)</h4>
+<table>
+<thead>
+<tr>
+<th>Jobs</th>
+<th>Workflows</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate-terraform</code> (2)</td>
+<td><code>_internal-validate-code</code>, <code>_internal-validate-code-partial-test</code></td>
+<td><code>gha_terraform</code> passes on ARM. Other repositories may use providers with no <code>linux_arm64</code> build</td>
+</tr>
+<tr>
+<td><code>create-and-publish-packages</code></td>
+<td><code>_shared-data-on-merge</code></td>
+<td>NuGet packing in Docker. It publishes, so there is no safe test</td>
+</tr>
+<tr>
+<td><code>infer</code> (<code>large</code>)</td>
+<td><code>_shared-analysis-infer</code></td>
+<td>Infer# is disabled today; check it before enabling on ARM</td>
+</tr>
+<tr>
+<td><code>publish-docker-image</code></td>
+<td><code>github-actions_create-apiclientgen-base-image</code></td>
+<td><code>gha_pester</code> only dry-runs the manifest command, not the publish (B4)</td>
+</tr>
+</tbody>
+</table>
+<h4 id="c-jobs-that-take-their-label-from-settings-tests-and-packages-11">C. Jobs that take their label from settings: tests and packages (11)</h4>
+<table>
+<thead>
+<tr>
+<th>Jobs</th>
+<th>Workflows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run-unit-tests</code> (3), <code>run-unit-tests-partial</code></td>
+<td><code>_internal-package-validate-code</code>, <code>_internal-run-unit-tests</code>, <code>_internal-validate-code</code>, <code>_internal-validate-code-partial-test</code></td>
+</tr>
+<tr>
+<td><code>run-benchmark</code></td>
+<td><code>_internal-package-validate-code</code></td>
+</tr>
+<tr>
+<td><code>run-mutation-tests</code> (2), <code>merge-mutation-results</code> (2)</td>
+<td><code>_internal-run-mutation-tests</code>, <code>_shared-mutation-tests</code></td>
+</tr>
+<tr>
+<td><code>create-and-publish-package</code> (2)</td>
+<td><code>_internal-package-build-stage</code>, <code>_internal-pkg-on-merge</code></td>
+</tr>
+</tbody>
+</table>
+<p>The default is <code>medium</code> on x64 (<code>actions/github/read-workflow-settings/code.ps1</code>, <code>github_runner_labels</code>), and each repository can override it in <code>workflow-settings.json</code>. Jobs in group D use the same setting, so <strong>do not just change the default</strong>. Add a separate ARM label setting for these jobs, or hardcode <code>arm64-medium</code> on them, after checking consumer repositories for x64-only packages and images (C8).</p>
+<h4 id="d-stay-on-x64-for-now-25">D. Stay on x64 for now (25)</h4>
+<table>
+<thead>
+<tr>
+<th>Jobs</th>
+<th>Workflows</th>
+<th>Blocker</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate-consul-template</code> (2)</td>
+<td><code>_internal-validate-code</code>, <code>_internal-validate-code-partial-test</code></td>
+<td><code>intelliflo-devexp</code> <code>ConsulTemplate.ps1</code> downloads the <code>linux_amd64</code> <code>consul-template</code></td>
+</tr>
+<tr>
+<td><code>validate-migrations</code></td>
+<td><code>_shared-ef-migrations</code></td>
+<td>Runs the amd64 application image's EF bundle on the runner, and there is no emulation</td>
+</tr>
+<tr>
+<td><code>create-zip-and-copy-to-s3</code>, <code>create-zip-and-upload</code></td>
+<td><code>shared-lambda-build-stage-python</code>, <code>aws-webhooks-events_build-stage</code></td>
+<td><code>pip</code> would package aarch64 wheels (S2) until the action passes <code>--platform</code></td>
+</tr>
+<tr>
+<td><code>super-linter</code> (6)</td>
+<td><code>_internal-package-validate-code</code>, <code>_internal-validate-code</code>, <code>_internal-validate-code-partial-test</code>, <code>github-actions_validate-styling</code>, <code>data-fix-scripts_validate-code</code>, <code>shared-lambda-validate-code</code></td>
+<td>amd64-only image (B3)</td>
+</tr>
+<tr>
+<td><code>run-api-tests</code> (2)</td>
+<td><code>_internal-run-api-tests</code>, <code>_shared-analysis-owasp</code></td>
+<td>SQL Server (B2)</td>
+</tr>
+<tr>
+<td><code>build-docker-image</code>, <code>build-application</code>, <code>build-database</code>, <code>run-integration-tests</code>, <code>retag-image</code></td>
+<td><code>_internal-init-build-stage</code>, <code>_internal-srv-build-stage</code>, <code>_shared-init-on-merge</code></td>
+<td>Images are deployed to amd64 (S1)</td>
+</tr>
+<tr>
+<td><code>generate-openapi-client</code>, <code>prepare-generate-openapi-client</code></td>
+<td><code>_internal-srv-build-stage</code></td>
+<td>amd64-only <code>apiclientgen</code> (B4) and msbuild (B6)</td>
+</tr>
+<tr>
+<td><code>copy-to-s3</code></td>
+<td><code>shared-data-on-review</code></td>
+<td>Runs Docker; not checked for amd64 output</td>
+</tr>
+<tr>
+<td><code>build-docker-image</code> (4)</td>
+<td><code>github-actions_create-apiclientgen-base-image</code> (already builds both architectures), <code>github-actions_create-playwright-base-image</code>, <code>github-actions_update-ci-containers</code>, <code>infrastructure_update-pipeline-images</code></td>
+<td>Image builds and copies keep one architecture (C5, C6)</td>
+</tr>
+</tbody>
+</table>
+<p>Jobs with <code>is_windows</code> set stay on Windows x64 whichever group they are in (B6).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/philips-labs/terraform-aws-github-runner" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.copy", "content.action.edit", "navigation.instant", "navigation.instant.progress", "navigation.tracking", "pymdownx.snippets", "navigation.footer"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
